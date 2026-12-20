@@ -1,0 +1,28 @@
+<table id="metrics_table">
+    <thead>
+        <tr>
+            <th></th> <!-- Пустая ячейка в левом верхнем углу -->
+            {% for column_name in columns_names %}
+            <th>{{ column_name }}</th> <!-- Заголовок столбца с именем модели -->
+            {% endfor %}
+        </tr>
+    </thead>
+    <tbody>
+        {% if data_metrics.empty %}
+        <tr>
+            <td colspan="{{ columns_names|length + 1 }}" style="text-align: center; color: #666; padding: 20px;">
+                Нет данных метрик для отображения
+            </td>
+        </tr>
+        {% else %}
+        {% for index, vals in data_metrics.iterrows() %}
+        <tr>
+            <td><strong>{{ index }}</strong></td> <!-- Название метрики (MAE/R2) -->
+            {% for val in vals %}
+            <td>{{ "%.6f"|format(val) }}</td> <!-- Ячейка таблицы со значением метрики -->
+            {% endfor %}
+        </tr>
+        {% endfor %}
+        {% endif %}
+    </tbody>
+</table>

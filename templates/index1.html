@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>График: sensordata / mlp / sgd / xgb</title>
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header>
+    <h1>Временные ряды: sensordata, mlp, sgd, xgb</h1>
+  </header>
+
+  <div class="controls">
+    <button id="resetZoom">Сбросить масштаб</button>
+  </div>
+
+  <div id="chart"></div>
+
+  <h2>Метрики моделей</h2>
+
+  <div class="metrics-container">
+    <div class="metrics-table">
+      <h3>Таблица метрик</h3>
+      {% include 'table.html' %}
+    </div>
+    <div class="metrics-chart">
+      <h3>График сравнения метрик</h3>
+      <div id="metrics_chart"></div>
+    </div>
+  </div>
+
+  <script>
+    // ОСНОВНОЙ ГРАФИК
+    function initMainChart() {
+      try {
+        // Используем безопасный способ парсинга JSON
+        var tracesJsonString = '{{ traces_json|safe }}';
+        // Экранируем обратные слэши и кавычки
+        tracesJsonString = tracesJsonString.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        var traces = JSON.parse(tracesJsonString);
+        
+        var layout = {
+          title: 'Сравнение: реальный сенсорный ряд и прогнозы (mlp, sgd, xgb)',
+          xaxis: { 
+            title: 'Время', 
+            type: 'date', 
+            automargin: true,
+            tickformat: '%H:%M:%S'
+          },
+          yaxis: { 
+            title: 'Значение', 
+            automargin: true 
+          },
+          legend: { 
+            orientation: 'h', 
+            y: -0.2 
+          },
+          margin: { 
+            t: 60, 
+            b: 80, 
+            l: 60, 
+            r: 20 
+          }
+        };
+        
+        Plotly.newPlot('chart', traces, layout, {
+          responsive: true,
+          displayModeBar: true
+        });
+      } catch (e) {
+        console.error("Ошибка при создании основного графика:", e);
+        document.getElementById('chart').innerHTML = 
+          '<div style="text-align: center; padding: 20px; border: 1px dashed #ccc;">' +
+          '<p style="color: red;">Ошибка при загрузке основного графика</p>' +
+          '</div>';
+      }
+    }
+    
+    // ГРАФИК МЕТРИК
+    function initMetricsChart() {
+      try {
+        // Безопасный парсинг метрик
+        var metricsJsonString = '{{ metrics_graph_json|safe }}';
+        metricsJsonString = metricsJsonString.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        var metricsGraphData = JSON.parse(metricsJsonString);
+        
+        if (metricsGraphData && metricsGraphData.data && metricsGraphData.layout) {
+          Plotly.newPlot('metrics_chart', metricsGraphData.data, metricsGraphData.layout, {
+            responsive: true,
+            displayModeBar: true
+          });
+        } else {
+          Plotly.newPlot('metrics_chart', metricsGraphData, {
+            responsive: true,
+            displayModeBar: true
+          });
+        }
+      } catch (error) {
+        console.error("Ошибка при создании графика метрик:", error);
+        document.getElementById('metrics_chart').innerHTML = 
+          '<div style="text-align: center; padding: 20px; border: 1px dashed #ccc;">' +
+          '<p style="color: red;">Не удалось загрузить график метрик</p>' +
+          '</div>';
+      }
+    }
+    
+    // ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ СТРАНИЦЫ
+    document.addEventListener('DOMContentLoaded', function() {
+      // Инициализируем графики
+      initMainChart();
+      initMetricsChart();
+      
+      // Настройка кнопки сброса масштаба
+      var resetBtn = document.getElementById('resetZoom');
+      if (resetBtn) {
+        resetBtn.addEventListener('click', function() {
+          Plotly.relayout('chart', {
+            'xaxis.autorange': true,
+            'yaxis.autorange': true
+          });
+        });
+      }
+    });
+  </script>
+</body>
+</html>
